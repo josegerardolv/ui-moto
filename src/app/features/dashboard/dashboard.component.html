@@ -1,0 +1,96 @@
+<div class="min-h-screen">
+    <!-- HEADER -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 md:p-6 mb-6">
+        <div class="flex items-center gap-5">
+            <div
+                class="h-14 w-14 bg-institucional-primario rounded-2xl flex items-center justify-center shadow-lg shadow-institucional-primario/20 animate-pulse">
+                <app-universal-icon name="electric_rickshaw" type="material"
+                    class="text-white text-3xl animate-pulse"></app-universal-icon>
+            </div>
+
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black text-slate-800 tracking-tighter uppercase animate-pulse">RETO
+                </h1>
+                <p class="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Censo de Mototaxis •
+                    Oaxaca</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="bg-white rounded-3xl shadow-xl border border-slate-100 p-4 md:p-6 animate-fade-in">
+        <!-- Toolbar -->
+        <div class="flex flex-col-reverse md:flex-row md:justify-between md:items-center gap-4 mb-6">
+            <app-table-pagination [config]="paginationConfig" [showPageSizeSelector]="true"
+                [showPaginationControls]="false" (pageChange)="onPageChange($event)">
+            </app-table-pagination>
+
+            <div class="flex justify-end" *ngIf="perm.has('registro.crear')">
+                <app-institutional-button (buttonClick)="agregarRegistro()" [config]="{
+                    variant: 'primary',
+                    icon: 'add',
+                    title: 'Agregar',
+                    size: 'medium'
+                }">
+                    Agregar Registro
+                </app-institutional-button>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="mb-6">
+            <app-table-filters [showGlobalSearch]="true"
+                [globalSearchPlaceholder]="'Buscar por nombre del propietario...'"
+                (globalSearchChange)="filterData($event)">
+            </app-table-filters>
+        </div>
+
+        <!-- Contenedor integrado para Tabla y Paginación -->
+        <div class="institucional-table-with-pagination">
+            <!-- Tabla -->
+            <div class="institucional-table-responsive">
+                <app-institutional-table [data]="data" [columns]="columns" [config]="tableConfig">
+                </app-institutional-table>
+            </div>
+            <!-- Paginación Inferior -->
+            <app-table-pagination [config]="paginationConfig" [showPageSizeSelector]="false"
+                [showPaginationControls]="true" (pageChange)="onPageChange($event)">
+            </app-table-pagination>
+        </div>
+    </div>
+
+    <ng-template #choferesTemplate let-item>
+        <div class="flex items-center justify-center gap-2">
+            <span class="font-bold text-gray-700">{{ item.num_choferes }}</span>
+            <span class="material-symbols-outlined text-gray-400"
+                [ngClass]="{'text-institucional-primario': item.num_choferes > 1}">
+                {{ item.num_choferes > 1 ? 'groups' : 'person' }}
+            </span>
+        </div>
+    </ng-template>
+
+    <ng-template #actionsTemplate let-item>
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+            <app-institutional-button *ngIf="perm.has('registro.leer')"
+                [config]="{ variant: 'info', size: 'small', icon: 'visibility', iconPosition: 'only', title: 'Ver' }"
+                [appTooltip]="'Ver'" (buttonClick)="view(item)">
+            </app-institutional-button>
+
+            <!-- <app-institutional-button
+                [config]="{ variant: 'warning', size: 'small', icon: 'edit', iconPosition: 'only', title: 'Editar' }"
+                [appTooltip]="'Editar'" (buttonClick)="openEdit(item)">
+            </app-institutional-button> -->
+
+            <!-- ELIMINAR: temporalmente deshabilitado
+            <app-institutional-button
+                [config]="{ variant: 'danger', size: 'small', icon: 'delete', iconPosition: 'only', title: 'Eliminar' }"
+                [appTooltip]="'Eliminar'" (buttonClick)="onDelete(item)">
+            </app-institutional-button>
+            -->
+        </div>
+    </ng-template>
+
+    <app-confirmation-modal [isOpen]="showDeleteModal" [config]="deleteModalConfig" (confirm)="confirmDelete()"
+        (cancel)="closeDeleteModal()" (modalClose)="closeDeleteModal()">
+    </app-confirmation-modal>
+</div>

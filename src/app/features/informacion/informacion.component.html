@@ -1,0 +1,1789 @@
+<div class="min-h-screen flex flex-col gap-6">
+
+    <!-- Modal Error UUID -->
+    <app-modal #modalErrorUuid [config]="{ title: 'Vehículo sin UUID', size: 'md' }">
+        <div class="p-6 text-center">
+            <div class="bg-red-100 text-red-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <span class="material-symbols-outlined text-4xl">warning</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">Código QR No Disponible</h3>
+            <p class="text-gray-600 mb-6 text-sm">
+                Este vehículo no cuenta con un identificador único (UUID). Esto sucede con registros antiguos que no han sido actualizados. 
+            </p>
+            <p class="text-gray-600 mb-6 text-sm">
+                Para solucionar esto, haz clic en el botón de <strong>"Editar Registro"</strong> y guarda los cambios para que el sistema le asigne un UUID automáticamente.
+            </p>
+            <div class="flex justify-center gap-4">
+                <app-institutional-button [config]="{ variant: 'primary' }" (buttonClick)="closeModalErrorUuid()">
+                    Entendido
+                </app-institutional-button>
+            </div>
+        </div>
+    </app-modal>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-t-4 border-institucional-primario px-5 py-5 sm:px-7 sm:py-6">
+            <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <span class="institutional-badge institutional-badge-primary institutional-badge-medium inline-flex items-center">
+                            <span class="material-symbols-outlined text-sm mr-1">assignment_ind</span>
+                            Registro
+                        </span>
+                        <span class="institutional-badge institutional-badge-light institutional-badge-medium inline-flex items-center">
+                            <span class="material-symbols-outlined text-sm mr-1">directions_car</span>
+                            {{ getPlacaPrincipal() | uppercase }}
+                        </span>
+                        <span *ngIf="isEditing"
+                            class="institutional-badge institutional-badge-warning institutional-badge-medium inline-flex items-center">
+                            <span class="material-symbols-outlined text-sm mr-1">edit</span>
+                            Edicion activa
+                        </span>
+                    </div>
+
+                    <h1 class="text-2xl sm:text-3xl font-black text-slate-900 leading-tight">
+                        {{ getPropietarioNombre() | titlecase }}
+                    </h1>
+                    <p class="mt-2 text-sm text-slate-500 leading-relaxed max-w-4xl">
+                        {{ getOrganizacionNombre() | titlecase }} - {{ getResumenDireccion() | titlecase }}
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-3 lg:min-w-[28rem]">
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Vehiculos</span>
+                        <div class="mt-1 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-institucional-primario text-lg">electric_rickshaw</span>
+                            <span class="text-xl font-black text-slate-900">{{ getVehiculos().length }}</span>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Choferes</span>
+                        <div class="mt-1 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-institucional-primario text-lg">badge</span>
+                            <span class="text-xl font-black text-slate-900">{{ getTotalChoferes() }}</span>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Documentos</span>
+                        <div class="mt-1 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-institucional-primario text-lg">folder</span>
+                            <span class="text-xl font-black text-slate-900">{{ getDocumentosCargados() }}/{{ getDocumentosTotales() }}</span>
+                        </div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                        <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Modalidad</span>
+                        <div class="mt-1 flex items-center gap-2 min-w-0">
+                            <span class="material-symbols-outlined text-institucional-primario text-lg">local_taxi</span>
+                            <span class="text-sm font-black text-slate-900 truncate">{{ (data?.persona?.modalidad || 'N/D') | titlecase }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-5 flex flex-col sm:flex-row sm:justify-end gap-3 no-print">
+                <app-institutional-button
+                    [config]="{ variant: 'ghost', icon: 'arrow_back', iconPosition: 'left', fullWidth: true }"
+                    (buttonClick)="goBack()" class="sm:w-auto">
+                    Volver
+                </app-institutional-button>
+
+                <ng-container *ngIf="!isEditing">
+                    <app-institutional-button
+                        [config]="{ variant: 'warning', icon: 'edit', iconPosition: 'left', fullWidth: true }"
+                        (buttonClick)="openEdit()" class="sm:w-auto">
+                        Editar
+                    </app-institutional-button>
+                </ng-container>
+
+                <ng-container *ngIf="isEditing">
+                    <app-institutional-button
+                        [config]="{ variant: 'ghost', icon: 'close', iconPosition: 'left', fullWidth: true }"
+                        (buttonClick)="cancelEdit()" class="sm:w-auto">
+                        Cancelar
+                    </app-institutional-button>
+
+                    <app-institutional-button
+                        [config]="{ variant: 'success', icon: 'save', iconPosition: 'left', fullWidth: true }"
+                        (buttonClick)="saveEdit()" class="sm:w-auto">
+                        Guardar
+                    </app-institutional-button>
+                </ng-container>
+            </div>
+        </div>
+    </section>
+
+    <div
+        class="hidden">
+        <div class="flex items-center gap-4">
+            <div
+                class="w-14 h-14 rounded-2xl bg-institucional-primario/10 flex items-center justify-center shadow-sm border border-institucional-primario/20">
+                <span class="material-symbols-outlined text-3xl text-institucional-secundario">assignment_ind</span>
+            </div>
+            <div>
+                <h2 class="text-3xl font-extrabold text-institucional-primario tracking-tight">
+                    Información del Registro
+                </h2>
+                <p class="text-sm text-gray-500 font-medium mt-1">
+                    Detalles completos del vehículo, propietario y choferes
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3 no-print w-full md:w-auto">
+            <app-institutional-button
+                [config]="{ variant: 'ghost', icon: 'arrow_back', iconPosition: 'left', fullWidth: true }"
+                (buttonClick)="goBack()" class="md:w-auto">
+                Volver
+            </app-institutional-button>
+
+            <ng-container *ngIf="!isEditing">
+                <app-institutional-button
+                    [config]="{ variant: 'warning', icon: 'edit', iconPosition: 'left', fullWidth: true }"
+                    (buttonClick)="openEdit()" class="md:w-auto">
+                    Editar
+                </app-institutional-button>
+            </ng-container>
+
+            <ng-container *ngIf="isEditing">
+                <app-institutional-button
+                    [config]="{ variant: 'ghost', icon: 'close', iconPosition: 'left', fullWidth: true }"
+                    (buttonClick)="cancelEdit()" class="md:w-auto">
+                    Cancelar
+                </app-institutional-button>
+
+                <app-institutional-button
+                    [config]="{ variant: 'success', icon: 'save', iconPosition: 'left', fullWidth: true }"
+                    (buttonClick)="saveEdit()" class="md:w-auto">
+                    Guardar
+                </app-institutional-button>
+            </ng-container>
+        </div>
+    </div>
+
+    <!-- Propietario -->
+    <app-institutional-card class="block w-full"
+        [config]="{ variant: 'compact', showShadow: true, showBorder: true, size: 'auto' }">
+
+        <div slot="header" class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-institucional-secundario">person</span>
+            <h3 class="text-lg font-bold text-institucional-primario">Datos del Propietario</h3>
+        </div>
+
+        <!-- MODO VISUALIZACIÓN -->
+        <ng-container *ngIf="!isEditing">
+            <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(320px,0.8fr)] gap-5 mt-2">
+                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+                    <div class="flex items-start gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-institucional-primario text-white flex items-center justify-center shadow-sm shrink-0">
+                            <span class="material-symbols-outlined text-3xl">person</span>
+                        </div>
+                        <div class="min-w-0">
+                            <span class="text-[0.68rem] font-bold tracking-widest uppercase text-slate-400">
+                                Propietario
+                            </span>
+                            <h2 class="mt-1 text-xl font-black text-slate-900 leading-tight">
+                                {{ getPropietarioNombre() | titlecase }}
+                            </h2>
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <span
+                                    class="institutional-badge institutional-badge-primary institutional-badge-medium shadow-sm inline-flex items-center">
+                                    <span class="material-symbols-outlined text-sm mr-1">directions_car</span>
+                                    {{ (data?.persona?.modalidad || 'No especificada') | titlecase }}
+                                </span>
+                                <span class="institutional-badge institutional-badge-light institutional-badge-medium inline-flex items-center">
+                                    NUC {{ (data?.nuc || 'N/D') | uppercase }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 min-w-0">
+                            <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">CURP</span>
+                            <p class="mt-1 text-sm font-black text-slate-900 font-mono break-all">
+                                {{ (data?.persona?.curp || 'N/D') | uppercase }}
+                            </p>
+                        </div>
+                        <div class="rounded-xl bg-white border border-slate-200 px-4 py-3 min-w-0">
+                            <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Ubicacion</span>
+                            <p class="mt-1 text-sm font-semibold text-slate-800 leading-snug">
+                                {{ getResumenDireccion() | titlecase }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                    <div class="flex items-center gap-2 mb-4">
+                        <span class="material-symbols-outlined text-institucional-primario">contact_phone</span>
+                        <h4 class="text-sm font-black text-slate-800 uppercase tracking-wide">Contacto</h4>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3">
+                            <span class="material-symbols-outlined text-slate-400 text-xl mt-0.5">mail</span>
+                            <div class="min-w-0">
+                                <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Correo</span>
+                                <p class="text-sm font-semibold text-slate-800 break-all">
+                                    {{ (data?.persona?.email || 'N/D') | lowercase }}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-100 px-4 py-3">
+                            <span class="material-symbols-outlined text-slate-400 text-xl mt-0.5">call</span>
+                            <div>
+                                <span class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-400">Telefono</span>
+                                <p class="text-sm font-semibold text-slate-800">
+                                    {{ data?.persona?.telefono || 'N/D' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden">
+
+                <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+                    <span class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">
+                        Nombre completo
+                    </span>
+                    <span class="text-lg font-bold text-slate-900 leading-snug">
+                        {{ data?.persona?.nombre | titlecase }}
+                        {{ data?.persona?.apellidoPaterno | titlecase }}
+                        {{ data?.persona?.apellidoMaterno | titlecase }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span
+                        class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">Modalidad</span>
+                    <span class="mt-1">
+                        <span
+                            class="institutional-badge institutional-badge-primary institutional-badge-medium shadow-sm inline-flex items-center">
+                            <span class="material-symbols-outlined text-sm mr-1">directions_car</span>
+                            {{ (data?.persona?.modalidad || 'No especificada') | titlecase }}
+                        </span>
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">CURP</span>
+                    <span class="text-[0.9375rem] font-medium text-slate-900 leading-snug font-mono">
+                        {{ (data?.persona?.curp || 'N/D') | uppercase }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">NUC</span>
+                    <span class="text-[0.9375rem] font-medium text-slate-900 leading-snug">
+                        {{ (data?.nuc || 'N/D') | uppercase }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">Correo</span>
+                    <span class="text-[0.9375rem] font-medium text-slate-900 leading-snug break-all">
+                        {{ (data?.persona?.email || 'N/D') | lowercase }}
+                    </span>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                    <span class="text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-slate-500">Teléfono</span>
+                    <span class="text-[0.9375rem] font-medium text-slate-900 leading-snug">
+                        {{ data?.persona?.telefono || 'N/D' }}
+                    </span>
+                </div>
+
+            </div>
+        </ng-container>
+
+        <!-- MODO EDICIÓN-->
+        <ng-container *ngIf="isEditing && editData">
+            <form [formGroup]="propietarioEditForm" class="mt-2 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <app-input-enhanced controlName="nombre" label="Nombre(s)" placeholder="Ingresa nombre(s)"
+                    [floating]="true" [required]="true" [validationMap]="validationMap"
+                    [ngModel]="propietarioFormValues.nombre"
+                    (ngModelChange)="onPropietarioFieldChange('nombre', $event)"
+                    [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-input-enhanced controlName="apellidoPaterno" label="Apellido Paterno"
+                    placeholder="Ingresa apellido paterno" [floating]="true" [required]="true"
+                    [validationMap]="validationMap" [ngModel]="propietarioFormValues.apellidoPaterno"
+                    (ngModelChange)="onPropietarioFieldChange('apellidoPaterno', $event)"
+                    [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-input-enhanced controlName="apellidoMaterno" label="Apellido Materno"
+                    placeholder="Ingresa apellido materno" [floating]="true" [validationMap]="validationMap"
+                    [ngModel]="propietarioFormValues.apellidoMaterno"
+                    (ngModelChange)="onPropietarioFieldChange('apellidoMaterno', $event)"
+                    [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-input-enhanced controlName="nuc" label="NUC" placeholder="Ingresa el NUC" [floating]="true"
+                    [validationMap]="validationMap" [ngModel]="propietarioFormValues.nuc"
+                    (ngModelChange)="onPropietarioFieldChange('nuc', $event)" [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-select-search controlName="modalidad" label="Modalidad" endpoint="modalidad" [floating]="true"
+                    [required]="true" [validationMap]="validationMap" [control]="getPropietarioControl('modalidad')">
+                </app-select-search>
+
+                <app-input-enhanced controlName="curp" label="CURP" placeholder="AAAA000000AAAAAA00" [floating]="true"
+                    [required]="true" [validationMap]="validationMap" [ngModel]="propietarioFormValues.curp"
+                    (ngModelChange)="onPropietarioFieldChange('curp', $event)" [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-input-enhanced controlName="telefono" label="Teléfono" type="tel" placeholder="10 dígitos"
+                    [floating]="true" [required]="true" [validationMap]="validationMap"
+                    [ngModel]="propietarioFormValues.telefono"
+                    (ngModelChange)="onPropietarioFieldChange('telefono', $event)"
+                    [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+
+                <app-input-enhanced controlName="correo" label="Correo Electrónico" type="email"
+                    placeholder="ejemplo@correo.com" [floating]="true" [required]="true" [validationMap]="validationMap"
+                    [ngModel]="propietarioFormValues.correo"
+                    (ngModelChange)="onPropietarioFieldChange('correo', $event)"
+                    [ngModelOptions]="{ standalone: true }">
+                </app-input-enhanced>
+            </form>
+        </ng-container>
+
+    </app-institutional-card>
+
+    <!-- Detalle -->
+    <app-institutional-card class="mt-4"
+        [config]="{ variant: 'standard', size: 'auto', showBorder: true, showShadow: true }">
+
+        <div slot="header" class="flex flex-col">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center">
+                        <span class="material-symbols-outlined text-institucional-primario">folder_open</span>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-black text-slate-900 tracking-tight">
+                            Expediente del registro
+                        </h3>
+                        <p class="text-xs text-slate-500 font-medium">
+                            Consulta y edita la informacion por seccion
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden">
+            <div class="flex items-center gap-2 mb-4 mt-2">
+                <span class="material-symbols-outlined text-institucional-secundario text-3xl">folder_open</span>
+                <h3 class="text-2xl font-extrabold text-institucional-primario tracking-tight">
+                    Detalle del Registro
+                </h3>
+            </div>
+
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button *ngFor="let tab of tabs" (click)="activeTab = tab.id" [class]="getTabClass(tab.id)">
+                    <span class="material-symbols-outlined text-[18px] sm:text-[20px]">{{ tab.icon }}</span>
+                    <span>{{ tab.label }}</span>
+                    <span *ngIf="tab.hasCount"
+                        class="ml-1 py-0.5 px-2 rounded-full text-[0.7rem] font-bold transition-colors"
+                        [ngClass]="activeTab === tab.id
+                            ? 'bg-white text-institucional-primario'
+                            : 'bg-slate-200 text-slate-600'">
+                        {{ getTabCount(tab.countKey || '') }}
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <div class="py-4 min-h-[220px]">
+
+            <!-- Dirección -->
+            <div *ngIf="activeTab === 'direccion'" class="animate-fade-in flex flex-col gap-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-institucional-primario text-2xl">home_pin</span>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-[0.68rem] font-bold uppercase tracking-widest text-slate-400">Domicilio registrado</span>
+                                <h4 class="mt-1 text-lg font-black text-slate-900 leading-snug">
+                                    {{ getResumenDireccion() | titlecase }}
+                                </h4>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="institutional-badge institutional-badge-light institutional-badge-medium inline-flex items-center">
+                                CP {{ getDireccion()?.cp || '00000' }}
+                            </span>
+                            <span class="institutional-badge institutional-badge-primary institutional-badge-medium inline-flex items-center">
+                                {{ isEditing ? (direccionPreview.region || 'Region pendiente') : (getDireccion()?.region || 'Region N/D') }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                    <!-- Columna 1 -->
+                    <div
+                        class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex items-center gap-2 border-b border-slate-100 pb-3 mb-5">
+                            <div class="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-blue-600 text-[20px]">location_on</span>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wider">
+                                Ubicación del Domicilio
+                            </h4>
+                        </div>
+
+                        <!-- Visualización -->
+                        <ng-container *ngIf="!isEditing">
+                            <div class="space-y-4">
+
+                                <div class="flex items-start gap-3">
+                                    <span
+                                        class="material-symbols-outlined text-slate-400 mt-0.5 text-[20px]">streetview</span>
+                                    <div class="flex flex-col w-full">
+                                        <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">
+                                            Calle y Número
+                                        </span>
+                                        <span class="text-[0.95rem] font-semibold text-slate-900 leading-tight">
+                                            {{ (getDireccion()?.calle || 'S/C') | titlecase }} — Ext.
+                                            {{ getDireccion()?.numero_exterior || 'S/N' }}
+                                            <ng-container *ngIf="getDireccion()?.numero_interior">
+                                                · Int. {{ getDireccion()?.numero_interior }}
+                                            </ng-container>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-3">
+                                    <span
+                                        class="material-symbols-outlined text-slate-400 mt-0.5 text-[20px]">holiday_village</span>
+                                    <div class="flex flex-col w-full">
+                                        <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">
+                                            Colonia / Asentamiento
+                                        </span>
+                                        <span class="text-[0.95rem] font-semibold text-slate-900">
+                                            {{ (getDireccion()?.colonia || 'N/D') | titlecase }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-start gap-3">
+                                    <div class="flex flex-col">
+                                        <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">
+                                            Código Postal
+                                        </span>
+                                        <span
+                                            class="text-[1.1rem] font-black text-institucional-primario tracking-widest font-mono">
+                                            {{ getDireccion()?.cp || '00000' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </ng-container>
+
+                        <ng-container *ngIf="isEditing">
+                            <form [formGroup]="direccionEditForm" class="grid grid-cols-1 gap-4">
+
+                                <app-input-enhanced controlName="calle" label="Calle" placeholder="Ingresa la calle"
+                                    [floating]="true" [required]="true" [validationMap]="validationMap"
+                                    [ngModel]="direccionFormValues.calle"
+                                    (ngModelChange)="onDireccionFieldChange('calle', $event)"
+                                    [ngModelOptions]="{ standalone: true }">
+                                </app-input-enhanced>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <app-input-enhanced controlName="numeroExterior" label="Número exterior"
+                                        placeholder="Ext." [floating]="true" [required]="true"
+                                        [validationMap]="validationMap" [ngModel]="direccionFormValues.numeroExterior"
+                                        (ngModelChange)="onDireccionFieldChange('numeroExterior', $event)"
+                                        [ngModelOptions]="{ standalone: true }">
+                                    </app-input-enhanced>
+
+                                    <app-input-enhanced controlName="numeroInterior" label="Número interior"
+                                        placeholder="Int." [floating]="true" [validationMap]="validationMap"
+                                        [ngModel]="direccionFormValues.numeroInterior"
+                                        (ngModelChange)="onDireccionFieldChange('numeroInterior', $event)"
+                                        [ngModelOptions]="{ standalone: true }">
+                                    </app-input-enhanced>
+                                </div>
+
+                                <div class="flex flex-col gap-1" *ngIf="getDireccion()?.cp">
+                                    <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">
+                                        Código Postal actual
+                                    </span>
+                                    <span
+                                        class="text-[1.05rem] font-black text-institucional-primario tracking-widest font-mono">
+                                        {{ getDireccion()?.cp }}
+                                    </span>
+                                </div>
+
+                                <app-select-search controlName="cp" label="Código Postal" endpoint="codigos-postales"
+                                    [floating]="true" [required]="false" [validationMap]="validationMap"
+                                    [control]="getDireccionControl('cp')"
+                                    (selectionChange)="onDireccionCPSelected($event)">
+                                </app-select-search>
+
+                                <!-- Localidad -->
+                                <app-select #localidadSelect controlName="localidadId" label="Localidad"
+                                    [floating]="true" [required]="cpFueModificado"
+                                    [control]="getDireccionControl('localidadId')" [options]="localidadesOptions"
+                                    [validationMap]="validationMap" [placeholder]="'Localidad'"
+                                    (change)="onDireccionLocalidadSelected($event)">
+                                </app-select>
+
+                                <!-- Colonia -->
+                                <app-select #coloniaSelect controlName="colonia" label="Colonia" [floating]="true"
+                                    [required]="cpFueModificado" [control]="getDireccionControl('colonia')"
+                                    [placeholder]="'Colonia'" [options]="coloniasOptions"
+                                    [validationMap]="validationMap" (change)="onDireccionColoniaSelected($event)">
+                                </app-select>
+
+                            </form>
+                        </ng-container>
+                    </div>
+
+                    <!-- Columna 2 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex items-center gap-2 border-b border-slate-200 pb-3 mb-5">
+                            <div class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-emerald-600 text-[20px]">map</span>
+                            </div>
+                            <h4 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Zona de Concesión</h4>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-5 gap-x-4">
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight mb-1">Localidad</span>
+                                <span class="text-[0.9rem] font-bold text-slate-800">
+                                    {{ isEditing ? (direccionPreview.localidad || 'Pendiente') :
+                                    ((getDireccion()?.localidad || 'N/D') | titlecase) }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight mb-1">Municipio</span>
+                                <span class="text-[0.9rem] font-bold text-slate-800">
+                                    {{ isEditing ? (direccionPreview.municipio || 'Pendiente') :
+                                    ((getDireccion()?.municipio || 'N/D') | titlecase) }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight mb-1">Distrito</span>
+                                <span class="text-[0.9rem] font-bold text-slate-800">
+                                    {{ isEditing ? (direccionPreview.distrito || 'Pendiente') :
+                                    ((getDireccion()?.distrito || 'N/D') | titlecase) }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight mb-1">Región
+                                    Estatal</span>
+                                <span
+                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-institucional-primario/10 text-institucional-primario w-fit uppercase tracking-tighter">
+                                    {{ isEditing ? (direccionPreview.region || 'Pendiente') : (getDireccion()?.region ||
+                                    'N/D') }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div *ngIf="isEditing" class="mt-4 flex flex-col">
+                            <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight mb-1">Colonia
+                                seleccionada</span>
+                            <span class="text-[0.9rem] font-bold text-slate-800">
+                                {{ direccionPreview.colonia || 'Pendiente' }}
+                            </span>
+                        </div>
+
+                        <div class="mt-6 p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3">
+                            <span class="material-symbols-outlined text-institucional-secundario">info</span>
+                            <p class="text-[0.7rem] text-slate-500 leading-tight">
+                                Estos datos geográficos son utilizados para la asignación de zonas y validación de
+                                concesiones regionales.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Organización -->
+            <div *ngIf="activeTab === 'organizacion'" class="animate-fade-in flex flex-col gap-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-institucional-primario text-2xl">domain</span>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="text-[0.68rem] font-bold uppercase tracking-widest text-slate-400">Organizacion</span>
+                                <h4 class="mt-1 text-lg font-black text-slate-900 leading-snug">
+                                    {{ getOrganizacionNombre() | titlecase }}
+                                </h4>
+                            </div>
+                        </div>
+                        <span class="institutional-badge institutional-badge-light institutional-badge-medium inline-flex items-center w-fit">
+                            {{ data?.organizacion?.telefono || 'Sin telefono' }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div
+                            class="bg-slate-50/50 px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-10 h-10 rounded-xl bg-institucional-primario/5 flex items-center justify-center border border-institucional-primario/10">
+                                    <span
+                                        class="material-symbols-outlined text-institucional-primario-light text-2xl">domain</span>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-slate-700 text-sm uppercase tracking-wider">Perfil de la
+                                        Organización</h4>
+                                    <p class="text-[0.65rem] text-slate-400 font-medium uppercase tracking-tight">
+                                        Datos generales y contacto
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VISUALIZACIÓN -->
+                        <ng-container *ngIf="!isEditing">
+                            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                                <div class="flex flex-col gap-1">
+                                    <span
+                                        class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">Nombre
+                                        Fiscal / Comercial</span>
+                                    <span class="text-[1.05rem] font-black text-slate-900 tracking-tight leading-tight">
+                                        {{ (data?.organizacion?.nombre || 'Independiente') | uppercase }}
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <span
+                                        class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">Representante
+                                        Legal</span>
+                                    <span class="text-[0.95rem] font-semibold text-slate-800">
+                                        {{ (data?.organizacion?.nombre_propietario || 'Sin representante') | titlecase
+                                        }}
+                                    </span>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <span class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">Línea
+                                        Telefónica</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-slate-400 text-sm">call</span>
+                                        <span class="text-[0.95rem] font-medium text-slate-800">
+                                            {{ data?.organizacion?.telefono || 'N/D' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col gap-1">
+                                    <span
+                                        class="text-[0.65rem] font-bold text-slate-400 uppercase tracking-tight">Correo
+                                        Electrónico</span>
+                                    <div class="flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-slate-400 text-sm">mail</span>
+                                        <span class="text-[0.95rem] font-medium text-slate-800 break-all">
+                                            {{ (data?.organizacion?.email || 'N/D') | lowercase }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </ng-container>
+
+                        <!-- EDICIÓN -->
+                        <ng-container *ngIf="isEditing">
+                            <div class="p-6">
+                                <form [formGroup]="organizacionEditForm"
+                                    class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+
+                                    <app-select-search controlName="organizacionId" label="Nombre Fiscal / Comercial"
+                                        endpoint="organizaciones" [floating]="true" [required]="true"
+                                        [validationMap]="validationMap"
+                                        [control]="getOrganizacionControl('organizacionId')"
+                                        (selectionChange)="onOrganizacionSelected($event)">
+                                    </app-select-search>
+
+                                    <app-input-enhanced controlName="nombre_propietario" label="Representante Legal"
+                                        placeholder="Ingresa representante legal" [floating]="true" [required]="true"
+                                        [validationMap]="validationMap"
+                                        [ngModel]="organizacionFormValues.nombre_propietario"
+                                        (ngModelChange)="onOrganizacionFieldChange('nombre_propietario', $event)"
+                                        [ngModelOptions]="{ standalone: true }">
+                                    </app-input-enhanced>
+
+                                    <app-input-enhanced controlName="telefono" label="Línea Telefónica" type="tel"
+                                        placeholder="Teléfono" [floating]="true" [validationMap]="validationMap"
+                                        [ngModel]="organizacionFormValues.telefono"
+                                        (ngModelChange)="onOrganizacionFieldChange('telefono', $event)"
+                                        [ngModelOptions]="{ standalone: true }">
+                                    </app-input-enhanced>
+
+                                    <app-input-enhanced controlName="email" label="Correo Electrónico" type="email"
+                                        placeholder="ejemplo@correo.com" [floating]="true" [required]="true"
+                                        [validationMap]="validationMap" [ngModel]="organizacionFormValues.email"
+                                        (ngModelChange)="onOrganizacionFieldChange('email', $event)"
+                                        [ngModelOptions]="{ standalone: true }">
+                                    </app-input-enhanced>
+
+                                </form>
+                            </div>
+                        </ng-container>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vehículo -->
+            <div *ngIf="activeTab === 'vehiculo'" class="animate-fade-in flex flex-col gap-6">
+
+                <!-- LISTA DE TARJETAS (cuando hay múltiples vehículos o ninguno seleccionado) -->
+                <ng-container *ngIf="!selectedVehiculo">
+
+                    <!-- Sin vehículos -->
+                    <div *ngIf="getVehiculos().length === 0"
+                        class="flex flex-col items-center justify-center py-16 gap-4 text-slate-400">
+                        <span class="material-symbols-outlined text-6xl">electric_rickshaw</span>
+                        <p class="text-base font-semibold">Sin vehículos registrados</p>
+                    </div>
+
+                    <!-- Grid de tarjetas -->
+                    <div *ngIf="getVehiculos().length > 0"
+                        class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <div *ngFor="let v of getVehiculos(); let i = index"
+                            class="bg-white rounded-2xl border border-slate-200 shadow-sm cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:border-institucional-primario group flex flex-col overflow-hidden"
+                            (click)="seleccionarVehiculo(v)"
+                            tabindex="0"
+                            (keydown.enter)="seleccionarVehiculo(v)"
+                            role="button"
+                            [attr.aria-label]="'Ver vehículo ' + (v.placas?.[0]?.placa || 'Sin placa')">
+
+                            <!-- Barra de color institucional -->
+                            <div class="h-1.5 w-full bg-gradient-to-r from-institucional-primario to-red-400 shrink-0"></div>
+
+                            <!-- Header: ícono + matrícula + número -->
+                            <div class="flex items-center gap-3 p-4 border-b border-slate-100">
+                                <div class="w-11 h-11 rounded-xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center shrink-0">
+                                    <span class="material-symbols-outlined text-institucional-primario text-[1.4rem]">electric_rickshaw</span>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-[0.58rem] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Matrícula</p>
+                                    <div class="flex items-center gap-1.5 bg-slate-900 rounded-lg px-2.5 py-1 w-fit">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-institucional-primario shrink-0"></span>
+                                        <span class="font-black font-mono text-white text-sm tracking-widest">
+                                            {{ v.placas?.[0]?.placa || 'SIN PLACA' }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <span class="shrink-0 text-[0.6rem] font-black text-slate-400 bg-slate-100 px-2 py-1 rounded-full">
+                                    #{{ i + 1 }}
+                                </span>
+                            </div>
+
+                            <!-- Datos en columna: sin grid interior -->
+                            <div class="p-4 flex flex-col gap-3 flex-1">
+
+                                <!-- Marca y Año (fila) -->
+                                <div class="flex items-center justify-between">
+                                    <div class="flex flex-col">
+                                        <span class="text-[0.58rem] font-bold text-slate-400 uppercase tracking-widest">Marca</span>
+                                        <span class="text-base font-black text-slate-800 uppercase leading-tight">
+                                            {{ v.marca?.nombre || 'N/D' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex flex-col items-end">
+                                        <span class="text-[0.58rem] font-bold text-slate-400 uppercase tracking-widest">Modelo</span>
+                                        <span class="text-base font-black text-slate-700 leading-tight">
+                                            {{ v.modelo || 'N/D' }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Separador -->
+                                <div class="h-px bg-slate-100"></div>
+
+                                <!-- Color -->
+                                <div class="flex items-center gap-2">
+                                    <span class="w-5 h-5 rounded-full border-2 border-white shadow-md shrink-0"
+                                        [style.background]="getColorBg(v.color)"></span>
+                                    <span class="text-sm font-semibold text-slate-700">
+                                        {{ (v.color | titlecase) || 'Sin color' }}
+                                    </span>
+                                </div>
+
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="flex items-center justify-between px-4 py-2.5 border-t border-slate-100 bg-slate-50/80">
+                                <span class="text-[0.7rem] text-slate-400 font-medium">Ver detalle completo</span>
+                                <span class="material-symbols-outlined text-institucional-primario text-base transition-transform group-hover:translate-x-1">arrow_forward</span>
+                            </div>
+                        </div>
+                    </div>
+                </ng-container>
+
+                <!-- DETALLE DEL VEHÍCULO SELECCIONADO -->
+                <ng-container *ngIf="selectedVehiculo">
+
+                    <!-- Acciones Superiores del Vehículo -->
+                    <div *ngIf="getVehiculos().length > 1" class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                class="flex items-center gap-1.5 text-sm font-semibold text-institucional-primario hover:text-red-700 transition-colors"
+                                (click)="volverALista()">
+                                <span class="material-symbols-outlined text-base">arrow_back</span>
+                                Volver a la lista de vehículos
+                            </button>
+                        </div>
+                    </div>
+
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/60 overflow-visible">
+                    <div class="grid grid-cols-1 lg:grid-cols-12">
+
+                        <!-- Columna izquierda -->
+                        <div
+                            class="lg:col-span-4 bg-slate-50 p-8 flex flex-col items-center justify-center border-r border-slate-100 border-b lg:border-b-0 rounded-tl-3xl">
+                            <div
+                                class="w-24 h-24 rounded-3xl bg-white shadow-md flex items-center justify-center mb-6 border border-slate-100">
+                                <span class="material-symbols-outlined text-slate-400 text-5xl">directions_car</span>
+                            </div>
+
+                            <div class="text-center mb-6 w-full">
+                                <p class="text-[0.6rem] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">
+                                    Matrícula Registrada
+                                </p>
+
+                                <ng-container *ngIf="!isEditing">
+                                    <div
+                                        class="bg-white px-6 py-2 rounded-lg border-2 border-slate-800 shadow-sm inline-flex items-center gap-3">
+                                        <span
+                                            class="w-2 h-2 rounded-full bg-institucional-primario animate-pulse"></span>
+                                        <span class="text-2xl font-black tracking-widest font-mono text-slate-900">
+                                            {{ data?.vehiculo?.placas?.[0]?.placa || 'SIN PLACA' }}
+                                        </span>
+                                    </div>
+                                </ng-container>
+
+                                <ng-container *ngIf="isEditing && editData">
+                                    <app-input-enhanced controlName="placa" label="Placa" placeholder="Placa"
+                                        [floating]="true" [required]="false" [validationMap]="validationMap"
+                                        [ngModel]="vehiculoFormValues.placa"
+                                        (ngModelChange)="onVehiculoFieldChange('placa', $event)"
+                                        [ngModelOptions]="{ standalone: true }" [control]="getVehiculoControl('placa')"
+                                        extraClasses="uppercase font-mono">
+                                    </app-input-enhanced>
+                                </ng-container>
+                            </div>
+
+                            <div class="w-full space-y-3">
+                                <!-- Marca -->
+                                <div
+                                    class="flex items-center justify-between px-4 py-2 bg-white rounded-xl border border-slate-100 shadow-sm min-h-[60px]">
+                                    <span class="text-[0.65rem] font-bold text-slate-500 uppercase">Marca</span>
+
+                                    <ng-container *ngIf="!isEditing">
+                                        <span class="text-[0.85rem] font-black text-slate-800">
+                                            {{ (data?.vehiculo?.marca?.nombre || 'N/D') | uppercase }}
+                                        </span>
+                                    </ng-container>
+
+                                    <ng-container *ngIf="isEditing && editData">
+                                        <div class="w-full">
+                                            <app-select-search controlName="marcaId" label="Marca" endpoint="marcas"
+                                                [floating]="true" [required]="true" [validationMap]="validationMap"
+                                                [control]="getVehiculoControl('marcaId')"
+                                                (selectionChange)="onVehiculoMarcaSelected($event)">
+                                            </app-select-search>
+                                        </div>
+                                    </ng-container>
+                                </div>
+
+                                <!-- Modelo -->
+                                <div
+                                    class="flex items-center justify-between px-4 py-2 bg-white rounded-xl border border-slate-100 shadow-sm min-h-[60px]">
+                                    <span class="text-[0.65rem] font-bold text-slate-500 uppercase">Modelo</span>
+
+                                    <ng-container *ngIf="!isEditing">
+                                        <span class="text-[0.85rem] font-black text-slate-800">
+                                            {{ data?.vehiculo?.modelo || 'N/D' }}
+                                        </span>
+                                    </ng-container>
+
+                                    <ng-container *ngIf="isEditing && editData">
+                                        <div class="w-full">
+                                            <app-input-enhanced controlName="modelo" label="Modelo" placeholder="Modelo"
+                                                [floating]="true" [required]="true" [validationMap]="validationMap"
+                                                [ngModel]="vehiculoFormValues.modelo"
+                                                (ngModelChange)="onVehiculoFieldChange('modelo', $event)"
+                                                [ngModelOptions]="{ standalone: true }"
+                                                [control]="getVehiculoControl('modelo')">
+                                            </app-input-enhanced>
+                                        </div>
+                                    </ng-container>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Columna derecha -->
+                        <div class="lg:col-span-8 p-8">
+                            <div class="flex items-center justify-between mb-8">
+                                <div>
+                                    <h4 class="font-bold text-slate-800 text-lg">Especificaciones Técnicas</h4>
+                                    <p class="text-xs text-slate-500">Datos del motor y chasis del vehículo</p>
+                                </div>
+
+                                <div class="flex items-center gap-3">
+                                    <app-institutional-button
+                                        [config]="{ variant: 'primary', icon: 'qr_code', iconPosition: 'left' }"
+                                        (buttonClick)="openQrModal()">
+                                        QR
+                                    </app-institutional-button>
+                                    <div class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-100 flex items-center gap-2">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        <span class="text-[0.65rem] font-bold text-emerald-700 uppercase tracking-tight">Activo</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+                                <!-- Número de serie -->
+                                <div
+                                    class="flex flex-col gap-1.5 p-4 rounded-2xl bg-slate-50/50 border border-slate-100">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="material-symbols-outlined text-slate-400 text-sm">qr_code</span>
+                                        <span class="text-[0.65rem] font-bold text-slate-500 uppercase tracking-widest">
+                                            Número de Serie (VIN)
+                                        </span>
+                                    </div>
+
+                                    <ng-container *ngIf="!isEditing">
+                                        <span class="text-[0.95rem] font-mono font-black text-slate-900 tracking-wider">
+                                            {{ (data?.vehiculo?.numero_serie || 'N/D') | uppercase }}
+                                        </span>
+                                    </ng-container>
+
+                                    <ng-container *ngIf="isEditing && editData">
+                                        <app-input-enhanced controlName="numero_serie" label="Número de Serie (VIN)"
+                                            placeholder="Número de serie" [floating]="true" [required]="true"
+                                            [validationMap]="validationMap" [ngModel]="vehiculoFormValues.numero_serie"
+                                            (ngModelChange)="onVehiculoFieldChange('numero_serie', $event)"
+                                            [ngModelOptions]="{ standalone: true }"
+                                            [control]="getVehiculoControl('numero_serie')"
+                                            extraClasses="uppercase font-mono">
+                                        </app-input-enhanced>
+                                    </ng-container>
+                                </div>
+
+                                <!-- Número de motor -->
+                                <div
+                                    class="flex flex-col gap-1.5 p-4 rounded-2xl bg-slate-50/50 border border-slate-100">
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span
+                                            class="material-symbols-outlined text-slate-400 text-sm">settings_input_component</span>
+                                        <span class="text-[0.65rem] font-bold text-slate-500 uppercase tracking-widest">
+                                            Número de Motor
+                                        </span>
+                                    </div>
+
+                                    <ng-container *ngIf="!isEditing">
+                                        <span class="text-[0.95rem] font-mono font-black text-slate-900 tracking-wider">
+                                            {{ (data?.vehiculo?.numero_motor || 'N/D') | uppercase }}
+                                        </span>
+                                    </ng-container>
+
+                                    <ng-container *ngIf="isEditing && editData">
+                                        <app-input-enhanced controlName="numero_motor" label="Número de Motor"
+                                            placeholder="Número de motor" [floating]="true" [required]="true"
+                                            [validationMap]="validationMap" [ngModel]="vehiculoFormValues.numero_motor"
+                                            (ngModelChange)="onVehiculoFieldChange('numero_motor', $event)"
+                                            [ngModelOptions]="{ standalone: true }"
+                                            [control]="getVehiculoControl('numero_motor')">
+                                        </app-input-enhanced>
+                                    </ng-container>
+                                </div>
+
+                                <!-- Color -->
+                                <div class="flex items-center gap-4">
+                                    <div
+                                        class="w-12 h-12 rounded-xl border border-slate-200 flex items-center justify-center shadow-sm shrink-0">
+                                        <span class="material-symbols-outlined text-slate-400">palette</span>
+                                    </div>
+
+                                    <div class="flex flex-col w-full">
+                                        <span
+                                            class="text-[0.65rem] font-bold text-slate-500 uppercase tracking-tight p-3">
+                                            Color Exterior
+                                        </span>
+
+                                        <ng-container *ngIf="!isEditing">
+                                            <div class="flex items-center gap-2">
+                                                <span class="w-5 h-5 rounded-full border border-slate-200 shadow-sm shrink-0"
+                                                    [style.background]="getColorBg(data?.vehiculo?.color)"></span>
+                                                <span class="text-[0.95rem] font-bold text-slate-800">
+                                                    {{ (data?.vehiculo?.color || 'N/D') | titlecase }}
+                                                </span>
+                                            </div>
+                                        </ng-container>
+
+                                        <ng-container *ngIf="isEditing && editData">
+                                            <app-color-picker controlName="color" label="Color Exterior"
+                                                [required]="true"
+                                                [ngModel]="vehiculoFormValues.color"
+                                                (ngModelChange)="onVehiculoFieldChange('color', $event)"
+                                                [ngModelOptions]="{ standalone: true }"
+                                                [control]="getVehiculoControl('color')">
+                                            </app-color-picker>
+                                        </ng-container>
+                                    </div>
+                                </div>
+
+                                <!-- Estado de propiedad -->
+                                <div class="flex items-center gap-4">
+                                    <div
+                                        class="w-12 h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center shadow-sm shrink-0">
+                                        <span class="material-symbols-outlined text-blue-500">assignment_ind</span>
+                                    </div>
+
+                                    <div class="flex flex-col w-full">
+                                        <span
+                                            class="text-[0.65rem] font-bold text-slate-500 uppercase tracking-tight p-3">
+                                            Estado de Propiedad
+                                        </span>
+
+                                        <ng-container *ngIf="!isEditing">
+                                            <span class="text-[0.95rem] font-bold text-slate-800">
+                                                {{ data?.vehiculo?.unicoDueno === true ? 'Propietario Único' : (data?.vehiculo?.unicoDueno === false ? 'Varios Propietarios' : 'N/D') }}
+                                            </span>
+                                        </ng-container>
+
+                                        <ng-container *ngIf="isEditing && editData">
+                                            <app-select controlName="unicoDueno" label="Estado de Propiedad"
+                                                [floating]="true" [required]="true"
+                                                [control]="getVehiculoControl('unicoDueno')" [options]="[
+                    { value: true, label: 'Propietario Único' },
+                    { value: false, label: 'Varios Propietarios' }
+                  ]" [validationMap]="validationMap" (change)="onVehiculoFieldChange('unicoDueno', $event)">
+                                            </app-select>
+                                        </ng-container>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sitio -->
+                            <div
+                                class="mt-10 p-4 bg-slate-50 rounded-2xl flex items-center justify-between border border-slate-100">
+                                <div class="flex items-center gap-3 w-full">
+                                    <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center shadow-sm">
+                                        <span class="material-symbols-outlined text-slate-400 text-sm">home_work</span>
+                                    </div>
+
+                                    <div class="flex flex-col w-full">
+                                        <span
+                                            class="text-[0.65rem] font-bold text-slate-500 uppercase tracking-tight p-3">
+                                            Sitio de Adscripción
+                                        </span>
+
+                                        <ng-container *ngIf="!isEditing">
+                                            <span class="text-[0.9rem] font-bold text-slate-800">
+                                                {{ getSitioNombre(data?.vehiculo?.sitio) }}
+                                            </span>
+                                        </ng-container>
+
+                                        <ng-container *ngIf="isEditing && editData">
+                                            <app-select-search controlName="sitioId" label="Sitio de Adscripción"
+                                                endpoint="sitios" [floating]="true" [required]="true"
+                                                [validationMap]="validationMap"
+                                                [control]="getVehiculoControl('sitioId')"
+                                                (selectionChange)="onVehiculoSitioSelected($event)">
+                                            </app-select-search>
+                                        </ng-container>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Documentos en Vehículo -->
+                        <div class="lg:col-span-12 p-8 border-t border-slate-100 bg-slate-50/30">
+                            <h4 class="font-bold text-slate-800 text-lg mb-4">Documentación del Vehículo</h4>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div *ngFor="let doc of documentosVehiculo"
+                                    class="flex items-center justify-between p-3 rounded-lg border transition-colors shadow-sm"
+                                    [ngClass]="isDocumentoDisabled(doc.key) ? 'opacity-60 border-slate-200 bg-slate-100 cursor-not-allowed' : (isDocumentoPendiente(doc.key) ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50')">
+
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                            [ngClass]="isDocumentoPendiente(doc.key) ? 'bg-emerald-100' : 'bg-slate-100'">
+                                            <span class="material-symbols-outlined"
+                                                [ngClass]="isDocumentoPendiente(doc.key) ? 'text-emerald-700' : 'text-slate-500'">
+                                                {{ doc.icon }}
+                                            </span>
+                                        </div>
+
+                                        <div class="flex flex-col min-w-0">
+                                            <span
+                                                class="text-[0.75rem] font-bold text-institucional-primario uppercase tracking-wide truncate">
+                                                {{ doc.title }}
+                                            </span>
+                                            <span class="text-[0.875rem] truncate"
+                                                [ngClass]="isDocumentoPendiente(doc.key) ? 'text-emerald-700 font-semibold' : 'text-slate-600'">
+                                                {{ getDocumentoEstado(doc.key) }}
+                                            </span>
+                                            <ng-container *ngIf="documentosPendientes[doc.key]">
+                                                <div class="mt-2 flex flex-col gap-1 min-w-0">
+                                                    <span class="text-[0.72rem] text-emerald-700 font-medium">
+                                                        {{ documentosPendientes[doc.key].message }}
+                                                    </span>
+                                                    <div class="w-full h-2 bg-emerald-100 rounded-full overflow-hidden">
+                                                        <div class="h-full bg-emerald-500 w-full"></div>
+                                                    </div>
+                                                </div>
+                                            </ng-container>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex gap-1 shrink-0 ml-2">
+                                        <!-- visualizacion de archivos -->
+                                        <ng-container *ngIf="!isEditing">
+                                            <ng-container *ngIf="getArchivoExistente(doc.key)">
+                                                <app-institutional-button
+                                                    [config]="{ variant: 'info', size: 'small', icon: 'visibility', type: 'button', customClass: 'institucional-table-action-btn-circular institutional-btn-icon-only-container !gap-0 [&_.material-symbols-outlined]:!text-[22px]' }"
+                                                    title="Previsualizar"
+                                                    (buttonClick)="openDocumentPreview(doc)"></app-institutional-button>
+                                                <app-institutional-button
+                                                    [config]="{ variant: 'secondary', size: 'small', icon: 'download', iconPosition: 'left', type: 'button' }"
+                                                    (buttonClick)="descargarArchivo(getArchivoExistente(doc.key)?.pdf, true)">Descargar</app-institutional-button>
+                                            </ng-container>
+                                        </ng-container>
+
+                                        <!-- edicion de archivos -->
+                                        <ng-container *ngIf="isEditing">
+                                            <ng-container *ngIf="getArchivoExistente(doc.key)">
+                                                <app-institutional-button
+                                                    [config]="{ variant: 'info', size: 'small', icon: 'visibility', type: 'button', customClass: 'institucional-table-action-btn-circular institutional-btn-icon-only-container !gap-0 [&_.material-symbols-outlined]:!text-[22px]', disabled: isDocumentoDisabled(doc.key) }"
+                                                    title="Previsualizar"
+                                                    (buttonClick)="!isDocumentoDisabled(doc.key) && openDocumentPreview(doc)"></app-institutional-button>
+                                            </ng-container>
+                                            <div class="inline-block" [title]="isDocumentoDisabled(doc.key) ? 'Solo aplica para Varios Propietarios' : ''">
+                                                <app-institutional-button
+                                                    [config]="{ variant: 'danger', size: 'small', icon: 'upload', iconPosition: 'left', type: 'button', disabled: isDocumentoDisabled(doc.key) }"
+                                                    (buttonClick)="!isDocumentoDisabled(doc.key) && fileInput.click()">
+                                                    {{ isDocumentoPendiente(doc.key) ? 'Subir' : 'Reemplazar' }}
+                                                </app-institutional-button>
+                                            </div>
+                                            <input type="file" #fileInput class="hidden" accept=".pdf" [disabled]="isDocumentoDisabled(doc.key)"
+                                                (change)="onFileSelected($event, doc.key)">
+                                        </ng-container>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                </ng-container>
+                <!-- fin detalle vehiculo seleccionado -->
+
+            </div>
+
+            <!-- Choferes -->
+            <div *ngIf="activeTab === 'choferes'" class="animate-fade-in flex flex-col gap-6">
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-institucional-primario text-2xl">groups</span>
+                            </div>
+                            <div>
+                                <span class="text-[0.68rem] font-bold uppercase tracking-widest text-slate-400">Personas autorizadas</span>
+                                <h4 class="mt-1 text-lg font-black text-slate-900">
+                                    {{ getTotalChoferes() }} choferes registrados
+                                </h4>
+                            </div>
+                        </div>
+                        <span class="institutional-badge institutional-badge-light institutional-badge-medium inline-flex items-center w-fit">
+                            {{ getVehiculos().length }} vehiculos
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ===================== MODO VISUALIZACIÓN: siempre agrupado por vehículo ===================== -->
+                <ng-container *ngIf="!isEditing">
+
+                    <!-- Sin vehículos en absoluto -->
+                    <ng-container *ngIf="getVehiculos().length === 0">
+                        <ng-container *ngTemplateOutlet="noChoferes"></ng-container>
+                    </ng-container>
+
+                    <!-- Iterar SIEMPRE por cada vehículo con su encabezado -->
+                    <ng-container *ngFor="let v of getVehiculos(); let vi = index">
+
+                        <!-- Encabezado negro del vehículo -->
+                        <div class="flex items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3 bg-white text-slate-900 rounded-xl px-4 py-3 shadow-sm border border-slate-200">
+                                <span class="material-symbols-outlined text-institucional-primario text-lg">electric_rickshaw</span>
+                                <div class="flex flex-col">
+                                    <span class="text-[0.55rem] font-bold text-slate-400 uppercase tracking-widest">Matrícula</span>
+                                    <span class="font-black tracking-widest font-mono text-sm text-slate-900">
+                                        {{ v.placas?.[0]?.placa || 'SIN PLACA' }}
+                                    </span>
+                                </div>
+                                <div class="w-px h-8 bg-slate-200 mx-1 hidden sm:block"></div>
+                                <div class="flex flex-col">
+                                    <span class="text-[0.55rem] font-bold text-slate-400 uppercase tracking-widest">Vehículo</span>
+                                    <span class="text-xs font-semibold text-slate-600">
+                                        {{ v.marca?.nombre || 'N/D' }} {{ v.modelo || '' }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-1 h-px bg-slate-200"></div>
+                        </div>
+
+                        <!-- Sin choferes para este vehículo -->
+                        <div *ngIf="!v.chofer || v.chofer.length === 0"
+                            class="flex items-center gap-3 p-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 text-slate-400 ml-2">
+                            <span class="material-symbols-outlined text-xl">group_off</span>
+                            <span class="text-sm font-medium">Sin choferes asignados a este vehículo</span>
+                        </div>
+
+                        <!-- Tarjetas de choferes del vehículo -->
+                        <div *ngIf="v.chofer && v.chofer.length > 0"
+                            class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            <div *ngFor="let c of v.chofer; let ci = index"
+                                class="p-4 rounded-xl border border-slate-200 bg-white relative overflow-hidden shadow-sm">
+                                <div class="absolute top-0 right-0 bg-slate-200 text-slate-500 text-[0.65rem] font-bold px-2 py-1 rounded-bl-lg z-10">
+                                    #{{ ci + 1 }}
+                                </div>
+                                <ng-container *ngTemplateOutlet="tarjetaChoferVista; context: { c: c }"></ng-container>
+                            </div>
+                        </div>
+
+                    </ng-container>
+
+                </ng-container>
+
+                <!-- ===================== MODO EDICIÓN: comportamiento original ===================== -->
+                <ng-container *ngIf="isEditing">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="text-xs text-slate-500">
+                            Choferes activos: <strong>{{ getChoferesVisibles().length }}</strong>
+                        </div>
+
+                        <app-institutional-button
+                            [config]="{ variant: 'primary', size: 'small', icon: 'person_add', iconPosition: 'left', type: 'button' }"
+                            (buttonClick)="agregarChofer()">
+                            Añadir chofer
+                        </app-institutional-button>
+                    </div>
+
+                    <ng-container *ngIf="(choferesEditData?.length || 0) > 0; else noChoferes">
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                            <div *ngFor="let c of choferesEditData; let i = index"
+                                class="p-4 rounded-xl border border-slate-200 bg-slate-50 relative overflow-hidden transition-all"
+                                [ngClass]="{
+                                    'opacity-70 border-red-200 bg-red-50': c.markedForDelete,
+                                    'border-emerald-200 bg-emerald-50/40': c.isNew && !c.markedForDelete
+                                }">
+
+                                <div class="absolute top-0 right-0 bg-slate-200 text-slate-500 text-[0.65rem] font-bold px-2 py-1 rounded-bl-lg z-10">
+                                    #{{ i + 1 }}
+                                </div>
+
+                                <div class="absolute top-7 right-2 z-10 flex flex-col gap-1 items-end">
+                                    <span *ngIf="c.isNew && !c.markedForDelete"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-emerald-100 text-emerald-700">
+                                        Nuevo
+                                    </span>
+
+                                    <span *ngIf="c.markedForDelete"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-red-100 text-red-700">
+                                        Baja pendiente
+                                    </span>
+
+                                    <button *ngIf="!c.markedForDelete && !isChoferSameAsPropietario(c)" type="button"
+                                        class="text-[0.7rem] font-bold text-red-600 hover:text-red-800 disabled:text-slate-300 disabled:cursor-not-allowed"
+                                        [disabled]="!puedeQuitarChofer(c)" (click)="quitarChofer(c)">
+                                        Quitar
+                                    </button>
+
+                                    <button *ngIf="c.markedForDelete" type="button"
+                                        class="text-[0.7rem] font-bold text-emerald-600 hover:text-emerald-800"
+                                        (click)="restaurarChofer(c)">
+                                        Restaurar
+                                    </button>
+                                </div>
+
+                                <!-- EDICIÓN -->
+                                <div class="flex flex-col gap-3 mt-4 pr-14">
+
+                                    <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                                        *ngIf="isChoferSameAsPropietario(c)">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" class="accent-institucional-primario"
+                                                [checked]="isChoferSameAsPropietario(c)"
+                                                (change)="toggleChoferSameAsPropietario(c, $any($event.target).checked)"
+                                                disabled />
+                                            <span class="text-[0.8rem] font-semibold text-slate-700">
+                                                Mismo que propietario
+                                            </span>
+                                        </div>
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[0.65rem] font-bold bg-institucional-primario/10 text-institucional-primario">
+                                            También es chofer
+                                        </span>
+                                    </div>
+
+                                    <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2"
+                                        *ngIf="!isChoferSameAsPropietario(c)">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-[0.8rem] font-semibold text-slate-700">
+                                                Chofer # {{ i + 1 }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div *ngIf="c.markedForDelete"
+                                        class="rounded-lg border border-red-200 bg-red-50 p-3 text-[0.75rem] text-red-700 font-semibold">
+                                        Este chofer será dado de baja cuando guardes los cambios. Puedes restaurarlo antes de guardar.
+                                    </div>
+
+                                    <!-- Formulario -->
+                                    <div *ngIf="!c.markedForDelete" class="flex flex-col gap-2"
+                                        [class.opacity-70]="isChoferSameAsPropietario(c)">
+                                        <div class="flex gap-2">
+                                            <div class="w-full relative">
+                                                <input type="text" [(ngModel)]="c.persona.nombre" name="cNombre_{{ i }}"
+                                                    #cNombre="ngModel" required minlength="2" placeholder="Nombre"
+                                                    class="form-input w-full text-sm py-1 px-2"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)"
+                                                    [ngClass]="{ 'border-red-500 bg-red-50': isFieldInvalid(cNombre) }" />
+                                                <span *ngIf="showError(cNombre, 'required') || showError(cNombre, 'minlength')"
+                                                    class="text-red-500 text-[0.6rem] leading-tight block mt-1">
+                                                    Campo requerido (min. 2)
+                                                </span>
+                                            </div>
+
+                                            <div class="w-full relative">
+                                                <input type="text" [(ngModel)]="c.persona.apellidoPaterno"
+                                                    name="cApPaterno_{{ i }}" #cApPaterno="ngModel" required
+                                                    minlength="2" placeholder="Ap. Paterno"
+                                                    class="form-input w-full text-sm py-1 px-2"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)"
+                                                    [ngClass]="{ 'border-red-500 bg-red-50': isFieldInvalid(cApPaterno) }" />
+                                                <span *ngIf="showError(cApPaterno, 'required') || showError(cApPaterno, 'minlength')"
+                                                    class="text-red-500 text-[0.6rem] leading-tight block mt-1">
+                                                    Campo requerido (min. 2)
+                                                </span>
+                                            </div>
+
+                                            <div class="w-full">
+                                                <input type="text" [(ngModel)]="c.persona.apellidoMaterno"
+                                                    name="cApMaterno_{{ i }}" placeholder="Ap. Materno"
+                                                    class="form-input w-full text-sm py-1 px-2"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)" />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-[1.2rem] text-slate-400">id_card</span>
+                                                <input type="text" [(ngModel)]="c.persona.curp" name="cCurp_{{ i }}"
+                                                    #cCurp="ngModel" required minlength="18" maxlength="18"
+                                                    [pattern]="curpRegex" placeholder="CURP"
+                                                    class="form-input w-full text-sm py-1 px-2 uppercase"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)"
+                                                    (ngModelChange)="onChoferCurpInput(c, $event)"
+                                                    [ngClass]="{ 'border-red-500 bg-red-50': isFieldInvalid(cCurp) }" />
+                                            </div>
+                                            <span *ngIf="showError(cCurp, 'required')"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                El CURP es obligatorio
+                                            </span>
+                                            <span *ngIf="showError(cCurp, 'minlength') && !cCurp.errors?.['required']"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                El CURP debe tener 18 caracteres
+                                            </span>
+                                            <span *ngIf="showError(cCurp, 'pattern') && !cCurp.errors?.['minlength'] && !cCurp.errors?.['required']"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                El formato del CURP es inválido
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-[1.2rem] text-slate-400">call</span>
+                                                <input type="text" [(ngModel)]="c.persona.telefono"
+                                                    name="cTelefono_{{ i }}" #cTelefono="ngModel" required
+                                                    minlength="10" maxlength="10" [pattern]="phoneRegex"
+                                                    placeholder="Teléfono" class="form-input w-full text-sm py-1 px-2"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)"
+                                                    [ngClass]="{ 'border-red-500 bg-red-50': isFieldInvalid(cTelefono) }" />
+                                            </div>
+                                            <span *ngIf="showError(cTelefono, 'required')"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                Este campo es requerido
+                                            </span>
+                                            <span *ngIf="showError(cTelefono, 'minlength') && !cTelefono.errors?.['required']"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                Debe tener 10 caracteres
+                                            </span>
+                                            <span *ngIf="showError(cTelefono, 'pattern') && !cTelefono.errors?.['minlength'] && !cTelefono.errors?.['required']"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                Solo se permiten números
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-[1.2rem] text-slate-400">mail</span>
+                                                <input type="email" [(ngModel)]="c.persona.email" name="cEmail_{{ i }}"
+                                                    #cEmail="ngModel" required [pattern]="emailRegex"
+                                                    placeholder="Correo" class="form-input w-full text-sm py-1 px-2"
+                                                    [disabled]="!puedeEditarPersonaChofer(c)"
+                                                    [ngClass]="{ 'border-red-500 bg-red-50': isFieldInvalid(cEmail) }" />
+                                            </div>
+                                            <span *ngIf="showError(cEmail, 'required') || showError(cEmail, 'pattern')"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                Correo inválido
+                                            </span>
+                                        </div>
+
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="material-symbols-outlined text-[1.2rem] text-slate-400">badge</span>
+                                                <input type="text" #cLicencia="ngModel" required
+                                                    [ngModel]="c.licencia?.[0]?.numero_licencia || ''"
+                                                    (ngModelChange)="setChoferLicencia(c, $event)"
+                                                    name="cLicencia_{{ i }}" placeholder="Número de licencia"
+                                                    class="form-input w-full text-sm py-1 px-2 uppercase"
+                                                    [disabled]="!puedeEditarLicenciaChofer(c)" />
+                                            </div>
+                                            <span *ngIf="showError(cLicencia, 'required')"
+                                                class="text-red-500 text-[0.6rem] leading-tight mt-1 block ml-7">
+                                                Este campo es requerido
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </ng-container>
+                </ng-container>
+
+                <!-- Template reutilizable: tarjeta de chofer (solo visualización) -->
+                <ng-template #tarjetaChoferVista let-c="c">
+                    <h4 class="font-bold text-gray-900 text-sm mb-3 pr-6 leading-tight">
+                        {{ c.persona?.nombre | titlecase }}
+                        {{ c.persona?.apellidoPaterno | titlecase }}
+                        {{ c.persona?.apellidoMaterno | titlecase }}
+                    </h4>
+                    <div class="flex flex-col gap-2">
+                        <div class="flex items-center gap-2 text-slate-700">
+                            <span class="material-symbols-outlined text-[1rem] text-slate-400">id_card</span>
+                            <span class="text-sm font-mono">{{ c.persona?.curp | uppercase }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-700">
+                            <span class="material-symbols-outlined text-[1rem] text-slate-400">call</span>
+                            <span class="text-sm">{{ c.persona?.telefono || 'Sin teléfono' }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-700">
+                            <span class="material-symbols-outlined text-[1rem] text-slate-400">mail</span>
+                            <span class="text-sm break-all">{{ (c.persona?.email || 'Sin correo') | lowercase }}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-slate-700">
+                            <span class="material-symbols-outlined text-[1rem] text-slate-400">badge</span>
+                            <span class="text-sm">Licencia: {{ (c.licencia?.[0]?.numero_licencia || 'Sin licencia') | uppercase }}</span>
+                        </div>
+                        <div class="flex items-start gap-2 text-slate-700 mt-1 pt-2 border-t border-slate-100">
+                            <span class="material-symbols-outlined text-[1rem] text-slate-400">location_on</span>
+                            <div class="flex flex-col">
+                                <span class="text-[0.7rem] font-bold text-slate-500 uppercase tracking-tighter">Domicilio</span>
+                                <span class="text-[0.8rem] leading-tight">
+                                    {{ c.persona?.direccion?.calle }} #{{ c.persona?.direccion?.numero_exterior || c.persona?.direccion?.numeroExterior }}
+                                    <br />
+                                    {{ c.persona?.direccion?.colonia }}, {{ c.persona?.direccion?.localidad }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </ng-template>
+
+                <ng-template #noChoferes>
+                    <div class="flex flex-col items-center justify-center py-10 px-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/60 w-full max-w-lg mx-auto mt-4">
+                        <div class="w-12 h-12 bg-white rounded-full flex items-center justify-center mb-2 shadow-sm border border-slate-100">
+                            <span class="material-symbols-outlined text-2xl text-slate-300">group_off</span>
+                        </div>
+                        <span class="text-sm font-medium text-slate-500">Sin choferes asignados</span>
+                    </div>
+                </ng-template>
+            </div>
+
+            <!-- Documentos -->
+            <div *ngIf="activeTab === 'documentos'" class="animate-fade-in flex flex-col gap-5">
+                <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-2xl bg-institucional-primario/10 border border-institucional-primario/20 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-institucional-primario text-2xl">folder</span>
+                            </div>
+                            <div>
+                                <span class="text-[0.68rem] font-bold uppercase tracking-widest text-slate-400">Expediente documental</span>
+                                <h4 class="mt-1 text-lg font-black text-slate-900">
+                                    {{ getDocumentosCargados() }} de {{ getDocumentosTotales() }} documentos cargados
+                                </h4>
+                            </div>
+                        </div>
+
+                        <div class="w-full lg:max-w-sm">
+                            <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+                                <span>Avance</span>
+                                <span>{{ getDocumentosProgress() }}%</span>
+                            </div>
+                            <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full rounded-full bg-institucional-primario transition-all"
+                                    [style.width.%]="getDocumentosProgress()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+                <div *ngFor="let doc of documentosRequeridos"
+                    class="flex items-center justify-between p-3 gap-2 rounded-lg border transition-colors shadow-sm"
+                    [ngClass]="
+      isDocumentoPendiente(doc.key)
+        ? 'border-emerald-300 bg-emerald-50 hover:bg-emerald-50'
+        : 'border-slate-200 bg-white hover:bg-slate-50'
+    ">
+
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                            [ngClass]="isDocumentoPendiente(doc.key) ? 'bg-emerald-100' : 'bg-slate-100'">
+                            <span class="material-symbols-outlined"
+                                [ngClass]="isDocumentoPendiente(doc.key) ? 'text-emerald-700' : 'text-slate-500'">
+                                {{ doc.icon }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-col min-w-0">
+                            <span
+                                class="text-[0.75rem] font-bold text-institucional-primario uppercase tracking-wide truncate">
+                                {{ doc.title }}
+                            </span>
+
+                            <span class="text-[0.875rem] truncate"
+                                [ngClass]="isDocumentoPendiente(doc.key) ? 'text-emerald-700 font-semibold' : 'text-slate-600'">
+                                {{ getDocumentoEstado(doc.key) }}
+                            </span>
+
+                            <ng-container *ngIf="documentosPendientes[doc.key]">
+                                <div class="mt-2 flex flex-col gap-1 min-w-0">
+                                    <span class="text-[0.72rem] text-emerald-700 font-medium">
+                                        {{ documentosPendientes[doc.key].message }}
+                                    </span>
+
+                                    <div class="w-full h-2 bg-emerald-100 rounded-full overflow-hidden">
+                                        <div class="h-full bg-emerald-500 w-full"></div>
+                                    </div>
+
+                                    <span class="text-[0.68rem] text-slate-500">
+                                        El archivo se aplicará cuando presiones <strong>Guardar</strong>.
+                                    </span>
+                                </div>
+                            </ng-container>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <!-- VISUALIZACIÓN -->
+                        <ng-container *ngIf="!isEditing">
+                            <ng-container *ngIf="getArchivoExistente(doc.key)">
+                                <app-institutional-button [config]="{
+              variant: 'info',
+              size: 'small',
+              icon: 'visibility',
+              iconPosition: 'left',
+              type: 'button',
+              customClass: '!p-2 sm:!px-3 sm:!py-1.5 !gap-0 sm:!gap-2'
+            }" title="Previsualizar" (buttonClick)="openDocumentPreview(doc)">
+                                    <span class="hidden sm:inline">Previsualizar</span>
+                                </app-institutional-button>
+
+                                <app-institutional-button [config]="{
+              variant: 'secondary',
+              size: 'small',
+              icon: 'download',
+              iconPosition: 'left',
+              type: 'button',
+              customClass: '!p-2 sm:!px-3 sm:!py-1.5 !gap-0 sm:!gap-2'
+            }" title="Descargar" (buttonClick)="descargarArchivo(getArchivoExistente(doc.key)?.pdf, true)">
+                                    <span class="hidden sm:inline">Descargar</span>
+                                </app-institutional-button>
+                            </ng-container>
+                        </ng-container>
+
+                        <!-- EDICIÓN -->
+                        <ng-container *ngIf="isEditing">
+                            <!-- Si ya existe -->
+                            <ng-container *ngIf="getArchivoExistente(doc.key)">
+                                <app-institutional-button [config]="{
+              variant: 'info',
+              size: 'small',
+              icon: 'visibility',
+              iconPosition: 'left',
+              type: 'button',
+              customClass: '!p-2 sm:!px-3 sm:!py-1.5 !gap-0 sm:!gap-2'
+            }" title="Previsualizar" (buttonClick)="openDocumentPreview(doc)">
+                                    <span class="hidden sm:inline">Previsualizar</span>
+                                </app-institutional-button>
+
+                                <input #replaceInput type="file" accept="application/pdf,.pdf" class="hidden"
+                                    (change)="onReplaceFileSelected($event, doc.key)" />
+
+                                <button type="button" (click)="replaceInput.click()"
+                                    class="inline-flex items-center justify-center gap-0 sm:gap-2 p-2 sm:px-3 sm:py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-institucional-primario/5 hover:border-institucional-primario transition-all cursor-pointer group select-none"
+                                    title="Reemplazar documento">
+                                    <span
+                                        class="material-symbols-outlined text-slate-400 group-hover:text-institucional-primario text-[1.2rem]">
+                                        sync
+                                    </span>
+                                    <span
+                                        class="hidden sm:inline text-[0.75rem] text-slate-600 group-hover:text-institucional-primario font-semibold">
+                                        Reemplazar
+                                    </span>
+                                </button>
+                            </ng-container>
+
+                            <!-- Si no existe -->
+                            <ng-container *ngIf="!getArchivoExistente(doc.key)">
+                                <input #newInput type="file" accept="application/pdf,.pdf" class="hidden"
+                                    (change)="onFileSelected($event, doc.key)" />
+
+                                <button type="button" (click)="newInput.click()"
+                                    class="inline-flex items-center justify-center gap-0 sm:gap-2 border-2 border-dashed border-slate-300 rounded-lg p-2 sm:px-3 sm:py-2 bg-slate-50 hover:bg-institucional-primario/5 hover:border-institucional-primario transition-all group"
+                                    title="Subir PDF">
+                                    <span
+                                        class="material-symbols-outlined text-slate-400 group-hover:text-institucional-primario text-[1.4rem]">
+                                        cloud_upload
+                                    </span>
+                                    <span
+                                        class="hidden sm:inline text-xs text-slate-500 group-hover:text-institucional-primario font-semibold leading-tight text-left">
+                                        Subir PDF
+                                    </span>
+                                </button>
+                            </ng-container>
+                        </ng-container>
+                    </div>
+                </div>
+            </div>
+
+                </div>
+
+            <!-- Modal de previsualización -->
+            <div *ngIf="previewDocumentUrl"
+                class="fixed inset-0 z-[9999] bg-black/50 flex items-center justify-center p-6"
+                (click)="closeDocumentPreview()">
+                <div class="bg-white rounded-2xl shadow-2xl w-[75vw] h-[75vh] max-w-6xl overflow-hidden flex flex-col"
+                    (click)="$event.stopPropagation()">
+                    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
+                        <div class="min-w-0">
+                            <h3 class="text-base font-bold text-slate-800 truncate">
+                                {{ previewDocumentTitle || 'Vista previa del documento' }}
+                            </h3>
+                        </div>
+
+                        <button type="button"
+                            class="w-10 h-10 rounded-full hover:bg-slate-200 transition flex items-center justify-center"
+                            (click)="closeDocumentPreview()">
+                            <span class="material-symbols-outlined text-slate-600">close</span>
+                        </button>
+                    </div>
+
+                    <div class="flex-1 bg-slate-100">
+                        <iframe *ngIf="previewDocumentUrl" [src]="previewDocumentUrl" class="w-full h-full border-0">
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+
+
+
+        </div>
+    </app-institutional-card>
+</div>
+
+<!-- Modal para edición bloqueada por datos migrados -->
+<app-modal *ngIf="showMigradoModal" [isOpen]="true" [config]="migradoModalConfig" (modalClose)="showMigradoModal = false">
+  <div class="p-6">
+    <div class="flex items-center gap-4 mb-4">
+      <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 shrink-0">
+        <span class="material-symbols-outlined text-2xl">warning</span>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-slate-800">Datos migrados</h3>
+        <p class="text-sm text-slate-500 mt-1">Este registro fue migrado de un sistema anterior y sus datos no pueden ser modificados por seguridad.</p>
+      </div>
+    </div>
+    <div class="bg-amber-50 rounded-lg p-4 text-sm text-amber-800">
+      Solo se pueden editar registros que hayan sido capturados directamente en este sistema como registros propios.
+    </div>
+  </div>
+  <div footer class="flex justify-end border-t border-slate-100 p-4">
+    <app-institutional-button 
+      variant="primary" 
+      (buttonClick)="showMigradoModal = false">
+      Entendido
+    </app-institutional-button>
+  </div>
+</app-modal>
+
+<!-- Modal para descargar/ver QR usando GalleryModalComponent -->
+<app-gallery-modal 
+  *ngIf="showQrModal"
+  [isOpen]="true" 
+  [items]="[{ id: 'qr', src: qrDataUrl || '', title: 'Código QR Institucional', description: 'Escanea para acceder a la vista pública' }]"
+  [showThumbnails]="false"
+  [showDownload]="true"
+  (modalClose)="showQrModal = false"
+  (downloadItem)="descargarQRVehiculo()">
+</app-gallery-modal><app-modal #modalConflict [config]="{ title: 'Veh�culo Ya Registrado', size: 'md', showHeader: false }">
+    <div class="text-center p-6 pt-10">
+        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-6">
+            <svg class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">Duplicado Encontrado</h3>
+        <p class="text-slate-600 mb-6">
+            El veh&iacute;culo con el <strong>{{ conflictData?.campo }}</strong> <em>{{ conflictData?.valor }}</em> ya se encuentra registrado actualmente a nombre de:
+        </p>
+        <p class="text-lg font-semibold text-institucional-primario mb-8">
+            {{ conflictData?.propietario }}
+        </p>
+        <div class="flex justify-center">
+            <app-institutional-button [config]="{ variant: 'primary', fullWidth: true }" (click)="modalConflict.close()">
+                Entendido
+            </app-institutional-button>
+        </div>
+    </div>
+</app-modal>

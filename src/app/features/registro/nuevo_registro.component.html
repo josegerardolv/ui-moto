@@ -1,0 +1,489 @@
+﻿<div class="container mx-auto p-4 sm:p-6 lg:p-8 max-w-5xl">
+    <div [class.opacity-30]="!isInitialSetupDone" [class.pointer-events-none]="!isInitialSetupDone"
+        [class.blur-sm]="!isInitialSetupDone" class="transition-all duration-300">
+        <app-stepper-form [formSchema]="formSchema" [stepsConfig]="stepsConfig"
+            [title]="isEditMode ? 'Editar Registro' : 'Nuevo Registro'"
+            [subtitle]="isEditMode ? 'Modifica los datos del registro' : 'Ingresa los datos del propietario para continuar'"
+            [allowStepNavigation]="isEditMode" [lockedSteps]="propietarioExistente ? [0, 1] : []"
+            [beforeNextStep]="handleBeforeNextStep" 
+              (stepChange)="onStepChange($event)" (formComplete)="onSubmit($event)" (cancel)="onCancel()">
+
+            <div step-content="step1" class="space-y-6">
+                <h4 class="text-lg font-bold text-institucional-primario border-b pb-2">Datos del Propietario</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <app-input-enhanced controlName="nombre" label="Nombre(s)" placeholder="Ingresa nombre(s)"
+                        [floating]="true" [required]="true" [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="apellidoPaterno" label="Apellido Paterno"
+                        placeholder="Ingresa apellido paterno" [floating]="true" [required]="true"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="apellidoMaterno" label="Apellido Materno"
+                        placeholder="Ingresa apellido materno" [floating]="true"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="nuc" label="NUC" placeholder="Ingresa el NUC" [floating]="true"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-select-search controlName="modalidad" label="MOTOTAXI" endpoint="modalidad" [floating]="true"
+                        [required]="true" [validationMap]="validationMap" [disabled]="true"
+                        [control]="getControl('modalidad')"></app-select-search>
+
+                    <app-input-enhanced controlName="curp" label="CURP" placeholder="AAAA000000AAAAAA00"
+                        [floating]="true" [required]="true" [validationMap]="validationMap"
+                        extraClasses="uppercase font-mono"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="telefono" label="Teléfono" type="tel" placeholder="10 dígitos"
+                        [floating]="true" [required]="true" [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="correo" label="Correo Electrónico" type="email"
+                        placeholder="ejemplo@correo.com" [floating]="true" [required]="true"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                </div>
+
+                <h4 class="text-lg font-bold text-institucional-primario border-b pb-2 mt-8">Dirección</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <app-select-search controlName="cp" label="Código Postal" endpoint="codigos-postales"
+                        [floating]="true" [required]="true" [validationMap]="validationMap" [control]="getControl('cp')"
+                        (selectionChange)="onCPSelected($event)"></app-select-search>
+
+                    <app-select-search controlName="municipio" label="Municipio" endpoint="municipios" [floating]="true"
+                        [required]="true" [validationMap]="validationMap"
+                        [control]="getControl('municipio')" [disabled]="isMunicipioDistritoLocked"></app-select-search>
+
+                    <app-select-search controlName="distrito" label="Distrito" endpoint="distritos" [floating]="true"
+                        [required]="true" [validationMap]="validationMap"
+                        [control]="getControl('distrito')" [disabled]="isMunicipioDistritoLocked"></app-select-search>
+
+                    <ng-container *ngIf="showCatalogos">
+                        <app-select-search controlName="localidadId" label="Localidad" [localOptions]="localidadesOptions"
+                            [floating]="true" [required]="true" [validationMap]="validationMap"
+                            [control]="getControl('localidadId')"></app-select-search>
+
+                        <app-select-search controlName="colonia" label="Colonia" [localOptions]="coloniasOptions"
+                            [floating]="true" [required]="true" [validationMap]="validationMap"
+                            [control]="getControl('colonia')"></app-select-search>
+                    </ng-container>
+
+                    <app-input-enhanced controlName="calle" label="Calle" placeholder="Ingresa la calle"
+                        [floating]="true" [required]="true" [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="numeroExterior" label="Número Exterior" placeholder="Ej. 123 o S/N"
+                        [floating]="true" [required]="true" [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="numeroInterior" label="Número Interior"
+                        placeholder="Ej. A, Int 2 (Opcional)" [floating]="true" [required]="false"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                </div>
+            </div>
+
+            <div step-content="step2" class="space-y-6">
+                <div class="max-w-xl mx-auto mb-8">
+                    <app-select-search controlName="nombreOrganizacion" label="Buscar Organización"
+                        endpoint="organizaciones" [floating]="true" [required]="true" [validationMap]="validationMap"
+                        [control]="getControl('nombreOrganizacion')" [allowCreate]="true"
+                        createText="Agregar nueva organización:" (selectionChange)="onOrganizacionSelected($event)"
+                        (create)="onOrganizacionCreated($event)"></app-select-search>
+                </div>
+
+                <div *ngIf="showOrganizacionFields" class="animate-fadeIn">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-6 border-t border-gray-100">
+
+                        <div *ngIf="!isOrganizacionReadonly"
+                            class="col-span-full bg-amber-50 border border-amber-200 p-4 rounded-xl flex items-center gap-4 mb-4 shadow-sm">
+                            <div class="bg-amber-500 text-white p-2 rounded-lg">
+                                <span class="material-symbols-outlined block">add_business</span>
+                            </div>
+                            <div>
+                                <p class="font-bold text-amber-900">
+                                    {{ isNuevaOrganizacion ? 'Registrando Nueva Organización:' : 'Datos Pendientes de la
+                                    Organización' }}
+                                </p>
+                                <p class="text-sm text-amber-800">
+                                    {{ isNuevaOrganizacion ? 'Rellena los campos del propietario para dar de alta esta
+                                    organización.' : 'Esta organización existe pero le faltan datos de contacto.' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div *ngIf="isNuevaOrganizacion" class="col-span-full mb-2">
+                            <app-input-enhanced controlName="nombreOrganizacion"
+                                label="Confirmar Nombre de la Organización" [floating]="true" [required]="true"
+                                [validationMap]="validationMap"
+                                helperText="⚠️ Este nombre se guardará permanentemente. Asegúrate de que sea correcto ya que no podrá ser editado después."></app-input-enhanced>
+                        </div>
+
+                        <app-input-enhanced controlName="nombrePropietario" label="Nombre del Propietario"
+                            placeholder="Ingresa el nombre" [floating]="true" [required]="false"
+                            [validationMap]="validationMap" [readonly]="isOrganizacionReadonly"></app-input-enhanced>
+
+                        <app-input-enhanced controlName="telefonoOrganizacion" label="Teléfono" type="tel"
+                            placeholder="10 dígitos" [floating]="true" [required]="false"
+                            [validationMap]="validationMap" [readonly]="isOrganizacionReadonly"></app-input-enhanced>
+
+                        <app-input-enhanced controlName="correoOrganizacion" label="Correo Electrónico" type="email"
+                            placeholder="ejemplo@correo.com" [floating]="true" [required]="false"
+                            [validationMap]="validationMap" [readonly]="isOrganizacionReadonly"></app-input-enhanced>
+                    </div>
+                </div>
+
+                <div *ngIf="!showOrganizacionFields"
+                    class="text-center py-12 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
+                    <span class="material-symbols-outlined text-4xl text-gray-300 mb-2">search</span>
+                    <p class="text-gray-500">Busca y selecciona una organización para continuar</p>
+                </div>
+            </div>
+
+            <div step-content="step3" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                    <app-input-enhanced controlName="serie" label="Número de Serie"
+                        placeholder="Ingresa el número de serie" [floating]="true" [required]="true"
+                        [validationMap]="validationMap" extraClasses="uppercase font-mono"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="numeroMotor" label="Número de Motor"
+                        placeholder="Ingresa el número de motor" [floating]="true" [required]="true"
+                        [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="modelo" label="Modelo" placeholder="Ej. 2024" [floating]="true"
+                        [required]="true" [validationMap]="validationMap"></app-input-enhanced>
+
+                    <app-input-enhanced controlName="placa" label="Placa" placeholder="Ingresa la placa"
+                        [floating]="true" [validationMap]="validationMap"
+                        extraClasses="uppercase font-mono"></app-input-enhanced>
+
+                    <app-select-search controlName="marca" label="Marca" endpoint="marcas" [floating]="true"
+                        [required]="true" [validationMap]="validationMap"
+                        [control]="getControl('marca')"></app-select-search>
+
+                    <app-color-picker controlName="color" label="Color" [required]="true"
+                        [control]="getControl('color')">
+                    </app-color-picker>
+
+                    <app-select-search controlName="sitio" label="Sitio" endpoint="sitios" [floating]="true"
+                        [validationMap]="validationMap" [control]="getControl('sitio')"></app-select-search>
+
+                    <div class="relative w-full pt-1" *ngIf="stepperForm?.masterFormGroup">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">Condición de Propiedad <span
+                                class="text-red-500">*</span></label>
+                        <div class="flex items-center space-x-6">
+                            <label class="flex items-center cursor-pointer group">
+                                <input type="radio" [formControl]="$any(stepperForm.getFormControl('unicoDueno'))"
+                                    [value]="true"
+                                    class="w-5 h-5 text-institucional-primario border-gray-300 focus:ring-institucional-primario focus:ring-2 transition-all">
+                                <span
+                                    class="ml-2 text-sm font-medium text-gray-700 group-hover:text-institucional-primario">Único
+                                    dueño</span>
+                            </label>
+                            <label class="flex items-center cursor-pointer group">
+                                <input type="radio" [formControl]="$any(stepperForm.getFormControl('unicoDueno'))"
+                                    [value]="false"
+                                    class="w-5 h-5 text-institucional-primario border-gray-300 focus:ring-institucional-primario focus:ring-2 transition-all">
+                                <span
+                                    class="ml-2 text-sm font-medium text-gray-700 group-hover:text-institucional-primario">Varios
+                                    dueños</span>
+                            </label>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div step-content="step4" class="space-y-6">
+                <div
+                    class="bg-institucional-primario/5 border border-institucional-primario/20 p-5 rounded-2xl flex items-center justify-between mb-8 shadow-sm">
+                    <div class="flex items-center space-x-4">
+                        <div class="bg-institucional-primario text-white p-2 rounded-lg shadow-md">
+                            <span class="material-symbols-outlined block">person_check</span>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800 text-lg">
+                                ¿El propietario será registrado como chofer de la unidad?
+                            </p>
+                            <p class="text-sm text-gray-600">
+                                Al activar esta opción, la información proporcionada en el Paso 1 se asignará
+                                automáticamente a los datos del chofer.
+                            </p>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" class="sr-only peer" [ngModel]="propietarioEsChofer"
+                            (ngModelChange)="togglePropietarioEsChofer($event)">
+                        <div
+                            class="w-14 h-7 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-600/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[4px] after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-6 after:transition-all peer-checked:bg-green-600">
+                        </div>
+                    </label>
+                </div>
+
+                <div class="mb-4 text-sm font-semibold text-gray-500 flex items-center gap-2"
+                    *ngIf="choferes.length >= 5">
+                    <span class="material-symbols-outlined text-orange-500">info</span>
+                    Límite máximo de 5 personas alcanzado
+                </div>
+
+                <div *ngFor="let idx of choferes; let i = index"
+                    class="p-6 border border-gray-200 rounded-xl relative bg-gray-50/50 shadow-sm mb-6">
+                    <div class="flex justify-between items-center mb-6 border-b border-gray-200 pb-3">
+                        <h5 class="text-lg font-bold text-institucional-primario">Datos del Chofer {{ i + 1 }}</h5>
+                        <button *ngIf="i > 0" type="button" (click)="removerChofer(i)"
+                            class="text-red-500 hover:text-red-700 transition-colors flex items-center gap-1 text-sm font-semibold">
+                            <span class="material-symbols-outlined text-base">delete</span> Eliminar
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <app-input-enhanced [controlName]="'curpChofer_' + idx" label="CURP"
+                            placeholder="AAAA000000AAAAAA00" [floating]="true" [required]="true"
+                            [validationMap]="validationMap" [readonly]="i === 0 && propietarioEsChofer"
+                            extraClasses="uppercase font-mono"
+                            (blur)="buscarChoferPorCurp(getControl('curpChofer_' + idx)?.value, idx)"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'nombreChofer_' + idx" label="Nombre(s)"
+                            placeholder="Ingresa nombre(s)" [floating]="true" [required]="true"
+                            [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || (i === 0 && propietarioEsChofer) || isChoferReadonly[idx]"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'apellidoPaternoChofer_' + idx" label="Apellido Paterno"
+                            placeholder="Ingresa apellido paterno" [floating]="true" [required]="true"
+                            [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || (i === 0 && propietarioEsChofer) || isChoferReadonly[idx]"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'apellidoMaternoChofer_' + idx" label="Apellido Materno"
+                            placeholder="Ingresa apellido materno" [floating]="true" [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || (i === 0 && propietarioEsChofer) || isChoferReadonly[idx]"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'telefonoChofer_' + idx" label="Teléfono" type="tel"
+                            placeholder="10 dígitos" [floating]="true" [required]="true" [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || (i === 0 && propietarioEsChofer) || isChoferReadonly[idx]"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'correoChofer_' + idx" label="Correo Electrónico"
+                            type="email" placeholder="ejemplo@correo.com" [floating]="true" [required]="true"
+                            [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || (i === 0 && propietarioEsChofer) || isChoferReadonly[idx]"></app-input-enhanced>
+
+                        <app-input-enhanced [controlName]="'licenciaChofer_' + idx" label="Licencia"
+                            placeholder="Ingresa la licencia" [floating]="true" [required]="true"
+                            [validationMap]="validationMap"
+                            [disabled]="!isChoferHabilitado[idx] || isLicenciaReadonly[idx]"></app-input-enhanced>
+                    </div>
+                </div>
+
+                <div class="flex justify-start pt-2" *ngIf="choferes.length < 5">
+                    <app-institutional-button [config]="buttonConfig" (buttonClick)="agregarChofer()">
+                        <span class="material-symbols-outlined text-sm">person_add</span>
+                        Agregar otro chofer
+                    </app-institutional-button>
+                </div>
+            </div>
+
+            <div step-content="step5" class="space-y-6">
+                <div *ngFor="let doc of documentosRequeridos; let i = index">
+                    <div *ngIf="isEditMode || i <= documentoActualIndex"
+                        class="p-6 rounded-xl border transition-all duration-300 ease-in-out shadow-sm mb-4"
+                        [ngClass]="getControl(doc.controlName)?.value ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'">
+
+                        <h3 class="text-lg font-semibold mb-4"
+                            [ngClass]="getControl(doc.controlName)?.value ? 'text-green-800' : 'text-gray-800'">
+                            {{ doc.title }}
+                        </h3>
+
+                        <div *ngIf="!getControl(doc.controlName)?.value">
+                            <app-file-dropzone accept=".pdf" [multiple]="false" [maxSizeMB]="10"
+                                (filesSelected)="onFilesSelected($event, doc.controlName)"
+                                (validationError)="onFileError($event)">
+                            </app-file-dropzone>
+                        </div>
+
+                        <div *ngIf="getControl(doc.controlName)?.value" class="flex items-center justify-between">
+                            <div class="flex items-center text-green-700">
+                                <span class="material-symbols-outlined mr-2">check_circle</span>
+                                <span class="font-medium">Archivo PDF cargado exitosamente</span>
+                            </div>
+                            <button type="button" class="text-sm font-medium text-red-600 hover:text-red-800 transition"
+                                (click)="reemplazarDocumento(doc.controlName)">
+                                Reemplazar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </app-stepper-form>
+    </div>
+</div>
+
+<app-modal #modalChoferNotFound [config]="{ title: 'Chofer No Encontrado', size: 'md', showHeader: false }">
+    <div class="text-center p-6 pt-10">
+        <div
+            class="bg-amber-100 text-amber-600 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm">
+            <span class="material-symbols-outlined text-5xl">person_search</span>
+        </div>
+        <h3 class="text-2xl font-bold text-gray-800 mb-3">CURP No Encontrada</h3>
+        <p class="text-gray-600 mb-8 text-lg px-4">
+            No pudimos encontrar la CURP especificada en la base de datos. Puedes rellenar los datos del chofer de
+            manera manual.
+        </p>
+        <div class="flex justify-center gap-4">
+            <app-institutional-button (click)="rellenarManualmenteChofer()">
+                Rellenar Manualmente
+            </app-institutional-button>
+        </div>
+    </div>
+</app-modal>
+
+<app-modal #modalBuscarPropietario [config]="{ title: 'Nuevo Registro', showCloseButton: true, size: 'md' }"
+    [closeOnEscape]="true" (modalClose)="onModalClose()">
+    <div class="p-4 text-center">
+        <div class="flex flex-col gap-4 max-w-md mx-auto" *ngIf="!personaEncontradaModal && !personaNoEncontradaModal">
+            <div
+                class="bg-blue-100 text-blue-600 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <span class="material-symbols-outlined text-4xl">search</span>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">¿El propietario ya existe?</h3>
+            <p class="text-gray-600 mb-6 text-sm">
+                Si el propietario ya cuenta con vehículos registrados, ingresa su CURP para autocompletar sus datos y
+                agregar el nuevo vehículo.
+            </p>
+
+            <div class="relative">
+                <input type="text" [(ngModel)]="curpBusquedaInit" placeholder="Ingresa CURP a buscar"
+                    class="form-input w-full text-center uppercase font-mono tracking-widest text-lg py-3"
+                    [ngClass]="{'border-red-500': searchPropietarioError}" maxlength="18" />
+                <span *ngIf="searchPropietarioError" class="text-red-500 text-xs mt-1 block">
+                    Ingresa un CURP válido de 18 caracteres.
+                </span>
+            </div>
+
+            <app-institutional-button
+                [config]="{ variant: 'primary', fullWidth: true, loading: isSearchingPropietario }"
+                (click)="buscarPropietarioInit()">
+                Buscar y Autocompletar
+            </app-institutional-button>
+
+            <div class="flex items-center my-2">
+                <div class="flex-grow border-t border-gray-200"></div>
+                <span class="px-4 text-xs text-gray-400 font-medium">O</span>
+                <div class="flex-grow border-t border-gray-200"></div>
+            </div>
+
+            <app-institutional-button [config]="{ variant: 'ghost', fullWidth: true }"
+                (click)="iniciarNuevoPropietario()">
+                Es un propietario nuevo
+            </app-institutional-button>
+        </div>
+
+        <div class="flex flex-col gap-4 max-w-md mx-auto text-left" *ngIf="personaNoEncontradaModal">
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-5 text-center">
+                <div
+                    class="bg-blue-100 text-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <span class="material-symbols-outlined text-3xl">person_add</span>
+                </div>
+                <h4 class="font-bold text-blue-800 mb-2 text-lg">Propietario No Encontrado</h4>
+                <p class="text-gray-700 text-sm mb-6">
+                    La CURP ingresada no se encuentra registrada en nuestra base de datos.
+                </p>
+                <div class="flex flex-col gap-3">
+                    <app-institutional-button class="w-full" [config]="{ variant: 'primary', fullWidth: true }"
+                        (click)="iniciarNuevoPropietario()">
+                        Registrar como nuevo
+                    </app-institutional-button>
+                    <app-institutional-button class="w-full" [config]="{ variant: 'secondary', fullWidth: true }"
+                        (click)="cancelarBusquedaModal()">
+                        Volver a buscar
+                    </app-institutional-button>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-4 max-w-md mx-auto text-left" *ngIf="personaEncontradaModal">
+
+            <div *ngIf="isPropietarioModal" class="bg-emerald-50 border border-emerald-200 rounded-lg p-5 text-center">
+                <div
+                    class="bg-emerald-100 text-emerald-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <span class="material-symbols-outlined text-3xl">verified_user</span>
+                </div>
+                <h4 class="font-bold text-emerald-800 mb-2 text-lg">Propietario Encontrado</h4>
+
+                <div class="bg-white rounded-lg border border-emerald-100 p-4 mb-6 shadow-sm text-center">
+                    <p class="text-slate-800 font-bold text-lg leading-tight mb-1">
+                        {{ personaEncontradaModal.nombre }} {{ personaEncontradaModal.apellidoPaterno }} {{
+                        personaEncontradaModal.apellidoMaterno }}
+                    </p>
+                    <p class="text-slate-500 text-sm font-mono tracking-wide">
+                        CURP: {{ personaEncontradaModal.curp }}
+                    </p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <app-institutional-button class="w-full" [config]="{ variant: 'primary', fullWidth: true }"
+                        (click)="autocompletarYContinuar()">
+                        Continuar y registrar vehículo
+                    </app-institutional-button>
+                    <app-institutional-button class="w-full" [config]="{ variant: 'secondary', fullWidth: true }"
+                        (click)="cancelarBusquedaModal()">
+                        Cancelar búsqueda
+                    </app-institutional-button>
+                </div>
+            </div>
+
+            <div *ngIf="!isPropietarioModal" class="bg-amber-50 border border-amber-200 rounded-lg p-5 text-center">
+                <div
+                    class="bg-amber-100 text-amber-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <span class="material-symbols-outlined text-3xl">badge</span>
+                </div>
+                <h4 class="font-bold text-amber-800 mb-2 text-lg">Persona Encontrada</h4>
+                <p class="text-gray-700 text-sm mb-4">
+                    Esta persona existe en el sistema, pero <strong>NO</strong> está registrada como propietario de
+                    vehículos.
+                </p>
+
+                <div class="bg-white rounded-lg border border-amber-100 p-4 mb-6 shadow-sm text-center">
+                    <p class="text-slate-800 font-bold text-lg leading-tight mb-1">
+                        {{ personaEncontradaModal.nombre }} {{ personaEncontradaModal.apellidoPaterno }} {{
+                        personaEncontradaModal.apellidoMaterno }}
+                    </p>
+                    <p class="text-slate-500 text-sm font-mono tracking-wide">
+                        CURP: {{ personaEncontradaModal.curp }}
+                    </p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <app-institutional-button class="w-full" [config]="{ variant: 'primary', fullWidth: true }"
+                        (click)="registrarComoPropietario()">
+                        Registrar como propietario
+                    </app-institutional-button>
+                    <app-institutional-button class="w-full" [config]="{ variant: 'secondary', fullWidth: true }"
+                        (click)="cancelarBusquedaModal()">
+                        Cancelar búsqueda
+                    </app-institutional-button>
+                </div>
+            </div>
+        </div>
+    </div>
+</app-modal><app-modal #modalConflict [config]="{ title: 'Veh�culo Ya Registrado', size: 'md', showHeader: false }">
+    <div class="text-center p-6 pt-10">
+        <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-red-100 mb-6">
+            <svg class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+        <h3 class="text-xl font-bold text-slate-800 mb-2">Duplicado Encontrado</h3>
+        <p class="text-slate-600 mb-6">
+            El veh&iacute;culo con el <strong>{{ conflictData?.campo }}</strong> <em>{{ conflictData?.valor }}</em> ya se encuentra registrado actualmente a nombre de:
+        </p>
+        <p class="text-lg font-semibold text-institucional-primario mb-8">
+            {{ conflictData?.propietario }}
+        </p>
+        <div class="flex justify-center">
+            <app-institutional-button [config]="{ variant: 'primary', fullWidth: true }" (click)="modalConflict.close()">
+                Entendido
+            </app-institutional-button>
+        </div>
+    </div>
+</app-modal>
+
+
